@@ -4,7 +4,7 @@ Turn an EU AI Act obligation into an **auditable workflow**.
 
 Compliance teams have to defend every assessment during an audit. This service takes one legal obligation — **EU AI Act Article 9, Risk Management System** — and turns it into a governed workflow: explicit states, role-based transitions, a gated sign-off, and a tamper-evident audit trail. A second clause module (**ISO/IEC 42001 § 6.1.2**) is registered as a typed connector.
 
-> Status: complete working slice (phases 0–7). Python 3.12+, FastAPI, Pydantic v2, SQLite, pytest, managed with `uv`.
+> Status: complete working slice (phases 0–7). Python 3.13+, FastAPI, Pydantic v2, SQLite, pytest, managed with `uv`.
 
 ## Why it matters
 
@@ -20,11 +20,48 @@ A clause in the AI Act is not a checkbox; it is a lifecycle with evidence. The h
 
 ## Architecture
 
-```text
-domain.py      pure domain: states, roles, transition table, sign-off gate
-clauses/       ClauseProtocol + registry; article_9.py (complete), iso_42001_6_1_2.py (typed connector), _policy.py (shared gate)
-store.py       SQLite: CaseRepository (tenant-scoped) + AuditLog (hash chain)
-service.py     the single seam: case change and audit event written together
-schemas.py     Pydantic v2 request/response models
-api.py         FastAPI app; tenant via X-Tenant-Id; typed errors -> 4xx
-```
+* `domain.py`: pure domain — states, roles, transition table, sign-off gate
+* `clauses/`: `ClauseProtocol` + registry; `article_9.py` (complete), `iso_42001_6_1_2.py` (typed connector), `_policy.py` (shared gate)
+* `store.py`: SQLite — `CaseRepository` (tenant-scoped) + `AuditLog` (hash chain)
+* `service.py`: the single seam — case change and audit event written together
+* `schemas.py`: Pydantic v2 request/response models
+* `api.py`: FastAPI app; tenant via `X-Tenant-Id`; typed errors mapped to 4xx
+
+## States
+
+`DRAFT -> RISK_IDENTIFIED -> ASSESSED -> MITIGATION_PLANNED -> PENDING_SIGNOFF`
+
+From `PENDING_SIGNOFF`, the workflow moves to `SIGNED_OFF`, `REJECTED`, or back to `MITIGATION_PLANNED`.
+
+## Clause modules
+
+* **EU_AIA_ART_9** — Article 9(1)–(7): risk management system across the lifecycle. Sign-off requires a citation per risk and, for HIGH/UNACCEPTABLE, a mitigation that is documented and verified (9(2)(a)/(d), 9(5)).
+* **ISO_42001_6_1_2** — typed connector, registered; requires a treatment for every assessed risk. Normative mapping of 6.1.2 a)–f) is a documented TODO.
+
+## API
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `POST` | `/cases` | Create a case for a clause |
+| `GET` | `/cases/{id}` | Read a case (tenant-scoped) |
+| `POST` | `/cases/{id}/risks` | Record a risk |
+| `POST` | `/cases/{id}/transitions` | Move state (role-checked) |
+| `POST` | `/cases/{id}/sign-off` | Sign off (separation of duties) |
+| `GET` | `/cases/{id}/audit` | Read the audit trail |
+| `GET` | `/health` | Liveness |
+
+Tenant is taken from the `X-Tenant-Id` header (a stand-in for an authenticated session). Domain errors map to `409` (illegal transition), `403` (not authorised), `422` (incomplete assessment) and `404` (unknown clause / not found).
+
+## Run
+
+* `uv sync`
+* `uv run pytest --cov` (60 tests, 100% statement and branch coverage)
+* `uv run uvicorn aiact_clauseflow.api:create_app --factory --reload`
+
+## "Own the agent's code"
+
+The coding agent's first pass (`drafts/naive_v1.py`) reproduced the happy path but broke four invariants. Each one was rejected, fixed and locked with a test; the full trail is in `docs/review-log.md`.
+
+## Next steps
+
+Postgres + Row-Level Security; authN (signed session/JWT with a tenant claim); normalised `risks` table; idempotency keys and optimistic concurrency; property-based tests for the state machine; a second clause module wired to a real normative control set.
