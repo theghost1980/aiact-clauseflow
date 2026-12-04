@@ -1,8 +1,9 @@
 # Practical task — Option C ("Own the agent's code"), deep
 
 **Slice chosen: Option A — "Clause to workflow", EU AI Act Article 9 (Risk
-Management System).** Repo: `aiact-clauseflow` (MIT). Stack: Python 3.12+,
-FastAPI, Pydantic v2, SQLite, pytest, managed with `uv`. 60 tests, 100% coverage.
+Management System).** Repo: https://github.com/theghost1980/aiact-clauseflow
+(MIT). Stack: Python 3.13+, FastAPI, Pydantic v2, SQLite, pytest, managed with
+`uv`. 60 tests, 100% coverage.
 
 ---
 

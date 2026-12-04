@@ -2,6 +2,9 @@
 
 Tenant is resolved from the `X-Tenant-Id` header (in production this would come
 from an authenticated session/JWT). Domain errors are mapped to 4xx responses.
+
+Endpoints that return a case are annotated with the domain type (`Case`);
+FastAPI serialises them through the declared `response_model`.
 """
 from __future__ import annotations
 
@@ -13,6 +16,7 @@ from fastapi.responses import JSONResponse
 from . import __version__
 from .clauses.base import ClauseRegistry, registry
 from .domain import (
+    Case,
     IncompleteAssessment,
     NotAuthorised,
     TransitionNotAllowed,
@@ -86,30 +90,30 @@ def create_app(db: Database | None = None,
 
     @app.post("/cases", response_model=CaseResponse, status_code=201)
     def create_case(body: CreateCaseRequest, tenant: str = Depends(get_tenant_id),
-                    svc: RiskWorkflowService = Depends(get_service)) -> CaseResponse:
+                    svc: RiskWorkflowService = Depends(get_service)) -> Case:
         return svc.create_case(tenant_id=tenant, title=body.title,
-                               author_id=body.author_id, clause_id=body.clause_id)  # type: ignore[return-value]
+                               author_id=body.author_id, clause_id=body.clause_id)
 
     @app.get("/cases/{case_id}", response_model=CaseResponse)
     def get_case(case_id: str, tenant: str = Depends(get_tenant_id),
-                 svc: RiskWorkflowService = Depends(get_service)) -> CaseResponse:
-        return svc.get_case(tenant, case_id)  # type: ignore[return-value]
+                 svc: RiskWorkflowService = Depends(get_service)) -> Case:
+        return svc.get_case(tenant, case_id)
 
     @app.post("/cases/{case_id}/risks", response_model=RiskResponse, status_code=201)
     def add_risk(case_id: str, body: AddRiskRequest, tenant: str = Depends(get_tenant_id),
                  svc: RiskWorkflowService = Depends(get_service)) -> RiskResponse:
-        return svc.add_risk(  # type: ignore[return-value]
+        return RiskResponse.model_validate(svc.add_risk(
             tenant_id=tenant, case_id=case_id, actor_id=body.actor_id,
             actor_role=body.actor_role.value, title=body.title,
             severity=body.severity.value, legal_citation=body.legal_citation,
             mitigation=body.mitigation, tested=body.tested,
-        )
+        ))
 
     @app.post("/cases/{case_id}/transitions", response_model=CaseResponse)
     def transition(case_id: str, body: TransitionRequest,
                    tenant: str = Depends(get_tenant_id),
-                   svc: RiskWorkflowService = Depends(get_service)) -> CaseResponse:
-        return svc.transition(  # type: ignore[return-value]
+                   svc: RiskWorkflowService = Depends(get_service)) -> Case:
+        return svc.transition(
             tenant_id=tenant, case_id=case_id, to_state=body.to_state.value,
             actor_id=body.actor_id, actor_role=body.actor_role.value,
         )
@@ -117,16 +121,17 @@ def create_app(db: Database | None = None,
     @app.post("/cases/{case_id}/sign-off", response_model=CaseResponse)
     def sign_off(case_id: str, body: SignOffRequest,
                  tenant: str = Depends(get_tenant_id),
-                 svc: RiskWorkflowService = Depends(get_service)) -> CaseResponse:
-        return svc.sign_off(  # type: ignore[return-value]
+                 svc: RiskWorkflowService = Depends(get_service)) -> Case:
+        return svc.sign_off(
             tenant_id=tenant, case_id=case_id, actor_id=body.actor_id,
             actor_role=body.actor_role.value,
         )
 
     @app.get("/cases/{case_id}/audit", response_model=list[AuditEventResponse])
     def audit(case_id: str, tenant: str = Depends(get_tenant_id),
-              svc: RiskWorkflowService = Depends(get_service)) -> list[dict]:
-        return svc.audit_trail(tenant, case_id)
+              svc: RiskWorkflowService = Depends(get_service)) -> list[AuditEventResponse]:
+        return [AuditEventResponse.model_validate(e)
+                for e in svc.audit_trail(tenant, case_id)]
 
     return app
 

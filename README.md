@@ -22,7 +22,9 @@ A clause in the AI Act is not a checkbox; it is a lifecycle with evidence. The h
 
 * `domain.py`: pure domain — states, roles, transition table, sign-off gate
 * `clauses/`: `ClauseProtocol` + registry; `article_9.py` (complete), `iso_42001_6_1_2.py` (typed connector), `_policy.py` (shared gate)
-* `store.py`: SQLite — `CaseRepository` (tenant-scoped) + `AuditLog` (hash chain)
+* `store.py`: persistence facade — `Database` (one connection, cases + audit)
+* `store_cases.py`: `CaseRepository` (tenant-scoped)
+* `store_audit.py`: `AuditLog` (append-only, per-tenant hash chain)
 * `service.py`: the single seam — case change and audit event written together
 * `schemas.py`: Pydantic v2 request/response models
 * `api.py`: FastAPI app; tenant via `X-Tenant-Id`; typed errors mapped to 4xx
@@ -57,6 +59,17 @@ Tenant is taken from the `X-Tenant-Id` header (a stand-in for an authenticated s
 * `uv sync`
 * `uv run pytest --cov` (60 tests, 100% statement and branch coverage)
 * `uv run uvicorn aiact_clauseflow.api:create_app --factory --reload`
+
+## Branch protection
+
+Apply the ruleset in `.github/ruleset-master.json` (blocks force-push and
+deletion on `master`, requires a pull request with resolved threads, and
+requires the CI `test` status check; admins can bypass):
+
+```bash
+gh api -X POST repos/theghost1980/aiact-clauseflow/rulesets \
+  --input .github/ruleset-master.json
+```
 
 ## "Own the agent's code"
 
