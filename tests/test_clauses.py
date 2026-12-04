@@ -89,3 +89,23 @@ class TestIsoConnector:
         case = case_for(ISO.id)
         case.risks.append(Risk.new("r", Severity.LOW, "6.1.2"))
         assert any("mitigation" in b for b in ISO.blockers(case))
+
+
+class TestBlockerMessages:
+    def test_no_risks_message_is_clear(self) -> None:
+        assert ARTICLE9.blockers(case_for(ARTICLE9.id)) == ["no risks recorded"]
+
+    def test_blank_mitigation_message_is_clear(self) -> None:
+        case = case_for(ARTICLE9.id)
+        case.risks.append(Risk.new("r", Severity.HIGH, "Art. 9(2)(a)", mitigation="   "))
+        assert any("blank mitigation" in b for b in ARTICLE9.blockers(case))
+
+    def test_blank_citation_message_is_clear(self) -> None:
+        case = case_for(ARTICLE9.id)
+        case.risks.append(Risk.new("r", Severity.LOW, legal_citation="  "))
+        assert any("blank legal citation" in b for b in ARTICLE9.blockers(case))
+
+    def test_iso_blank_mitigation_message_is_clear(self) -> None:
+        case = case_for(ISO.id)
+        case.risks.append(Risk.new("r", Severity.LOW, "6.1.2", mitigation=""))
+        assert any("blank mitigation" in b for b in ISO.blockers(case))

@@ -20,10 +20,10 @@ def severity_blockers(
         blockers.append("no risks recorded")
     for risk in case.risks:
         if "legal_citation" in required_fields and not risk.legal_citation.strip():
-            blockers.append(f"risk {risk.id}: missing legal citation")
+            blockers.append(f"risk {risk.id}: missing or blank legal citation")
         needs_mitigation = risk.severity in requires_mitigation or "mitigation" in required_fields
         if needs_mitigation and not (risk.mitigation and risk.mitigation.strip()):
-            blockers.append(f"risk {risk.id}: missing mitigation")
+            blockers.append(f"risk {risk.id}: missing or blank mitigation")
         if risk.severity in requires_mitigation and require_verified and not risk.tested:
             blockers.append(f"risk {risk.id}: mitigation not verified (tested=False)")
     return blockers

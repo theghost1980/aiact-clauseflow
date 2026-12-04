@@ -52,6 +52,19 @@ def test_missing_tenant_header_is_422(client: TestClient) -> None:
     assert client.post("/cases", json={"title": "x", "author_id": "alice"}).status_code == 422
 
 
+def test_whitespace_tenant_header_is_422(client: TestClient) -> None:
+    r = client.post("/cases", headers={"X-Tenant-Id": "   "},
+                    json={"title": "x", "author_id": "alice"})
+    assert r.status_code == 422
+
+
+def test_tenant_header_is_stripped(client: TestClient) -> None:
+    r = client.post("/cases", headers={"X-Tenant-Id": "  acme  "},
+                    json={"title": "x", "author_id": "alice"})
+    assert r.status_code == 201
+    assert r.json()["tenant_id"] == "acme"
+
+
 def test_create_and_get_case(client: TestClient) -> None:
     case_id = make_case(client)
     body = client.get(f"/cases/{case_id}", headers=H).json()

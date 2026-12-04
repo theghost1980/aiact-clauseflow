@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import pytest
 
+from aiact_clauseflow.clauses import registry
 from aiact_clauseflow.domain import Case, Risk, Severity, State
+from aiact_clauseflow.service import RiskWorkflowService
 from aiact_clauseflow.store import Database
 
 CLAUSE_ID = "EU_AIA_ART_9"
@@ -135,3 +137,38 @@ class TestAuditChain:
         assert len(events) == 1
         assert events[0]["event_type"] == "STATE_CHANGED"
         assert "entry_hash" in events[0]
+
+
+class TestTransactions:
+    def test_mutation_rolls_back_when_audit_fails(self, db: Database, monkeypatch) -> None:
+        svc = RiskWorkflowService(db, registry)
+        case = svc.create_case(tenant_id="t1", title="Art. 9 RM", author_id="alice",
+                               clause_id=CLAUSE_ID)
+
+        def boom(**kwargs):
+            raise RuntimeError("audit down")
+
+        monkeypatch.setattr(db.audit, "append", boom)
+        with pytest.raises(RuntimeError):
+            svc.add_risk(tenant_id="t1", case_id=case.id, actor_id="alice",
+                         actor_role="AUTHOR", title="r", severity="LOW",
+                         legal_citation="Art. 9")
+        # The risk write rolled back together with the failed audit event.
+        assert db.cases.get("t1", case.id).risks == []
+
+    def test_standalone_save_commits(self, db: Database) -> None:
+        case = sample_case()
+        db.cases.save(case)
+        db.conn.rollback()  # no open transaction: must not undo the committed row
+        assert db.cases.get("t1", case.id).id == case.id
+
+    def test_save_does_not_overwrite_another_tenant(self, db: Database) -> None:
+        first = Case.new("t1", "first", "alice", CLAUSE_ID)
+        first.id = "fixed-id"
+        db.cases.save(first)
+        second = Case.new("t2", "second", "bob", CLAUSE_ID)
+        second.id = "fixed-id"
+        db.cases.save(second)
+        assert db.cases.get("t1", "fixed-id").title == "first"
+        with pytest.raises(KeyError):
+            db.cases.get("t2", "fixed-id")

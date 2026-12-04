@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import os
 
-from fastapi import Depends, FastAPI, Header, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from . import __version__
@@ -34,14 +34,17 @@ from .schemas import (
 from .service import RiskWorkflowService
 from .store import Database
 
+# Environment variable that points at the SQLite file (default: in-memory).
+DB_PATH_ENV = "AIACT_CLAUSEFLOW_DB"
+
 
 def create_app(db: Database | None = None,
                clauses: ClauseRegistry | None = None) -> FastAPI:
-    database = db or Database(os.environ.get("AIAct_DB", ":memory:"))
+    database = db or Database(os.environ.get(DB_PATH_ENV, ":memory:"))
     clause_registry = clauses or registry
     service = RiskWorkflowService(database, clause_registry)
 
-    # FastAPI 0.165 enables native OpenTelemetry by default. Its logging path
+    # FastAPI 0.165.1 enables native OpenTelemetry by default. Its logging path
     # calls opentelemetry._logs.get_logger(), which is incompatible with the
     # resolved opentelemetry-api 1.46.0 (TypeError at request time). We do not
     # use telemetry here, so disable it explicitly.
@@ -57,7 +60,11 @@ def create_app(db: Database | None = None,
         return service
 
     def get_tenant_id(x_tenant_id: str = Header(..., alias="X-Tenant-Id")) -> str:
-        return x_tenant_id
+        tenant_id = x_tenant_id.strip()
+        if not tenant_id:
+            raise HTTPException(status_code=422,
+                                detail="X-Tenant-Id must not be empty or whitespace")
+        return tenant_id
 
     @app.exception_handler(TransitionNotAllowed)
     async def _transition_not_allowed(request: Request, exc: TransitionNotAllowed):

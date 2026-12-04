@@ -12,6 +12,8 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any
 
+from . import store_tx
+
 GENESIS = "GENESIS"
 
 
@@ -66,7 +68,7 @@ class AuditLog:
             (tenant_id, case_id, event_type, actor_id, actor_role, from_state, to_state,
              _canonical(body["payload"]), body["created_at"], prev_hash, entry_hash),
         )
-        self.conn.commit()
+        store_tx.commit_if_idle(self.conn)
         return {**body, "prev_hash": prev_hash, "entry_hash": entry_hash}
 
     def events(self, tenant_id: str, case_id: str) -> list[dict[str, Any]]:

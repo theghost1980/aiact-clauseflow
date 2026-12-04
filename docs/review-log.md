@@ -10,7 +10,7 @@ Status legend: `[REJECTED]` → fixed in Phase 2/3/5 (see `roadmap.md`).
 | 1 | Free-form state string; any state can jump to any other (`DRAFT -> SIGNED_OFF`) | A case could be "approved" with no assessment | Explicit transition table; raise on anything not listed | Phase 5 |
 | 2 | Anyone can sign off; the author can sign their own case | Separation of duties is the point of a compliance sign-off | Sign-off requires the REVIEWER role and `reviewer_id != author_id` | Phase 5 |
 | 3 | Sign-off with no risks, no citation, no mitigation | Article 9(2)(a)/(d) require identified, analysed, mitigated risks | Completeness gate before sign-off | Phase 5 |
-| 4 | Audit trail is a mutable list; `wipe_audit()` erases history | An editable compliance record is not evidence | Append-only hash-chained log (`prev_hash` + `entry_hash`) | Phase 5 |
+| 4 | Audit trail is a mutable list; `wipe_audit()` erases history | An editable compliance record is not evidence | Append-only hash-chained log: `entry_hash = sha256(prev_hash + canonical(event))` | Phase 5 |
 
 Baseline evidence (green): `tests/test_naive_v1_exposes_flaws.py` asserts each
 flaw is present in `drafts/naive_v1.py`.
@@ -29,7 +29,7 @@ transition `409`, wrong role `403`, self sign-off `403`, incomplete `422`,
 cross-tenant `404`, and a full lifecycle whose audit chain verifies).
 Contract and "one event per mutation" invariants: `tests/test_contracts.py`.
 
-**Result:** 60 tests, 100% statement/branch coverage (`uv run pytest --cov`).
+**Result:** 60 tests, 100% statement/branch coverage (`uv run pytest --cov --cov-fail-under=100`).
 
 ## Phase 2 — self-review fixes
 

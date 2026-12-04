@@ -12,6 +12,7 @@ from typing import Any
 
 from .domain import Case, Risk, Severity, State
 from .store_audit import _now
+from . import store_tx
 
 
 class CaseRepository:
@@ -60,11 +61,12 @@ class CaseRepository:
             " reviewer_id, risks, updated_at) VALUES (?,?,?,?,?,?,?,?,?)"
             " ON CONFLICT(id) DO UPDATE SET title=excluded.title, state=excluded.state,"
             " reviewer_id=excluded.reviewer_id, risks=excluded.risks,"
-            " updated_at=excluded.updated_at",
+            " updated_at=excluded.updated_at"
+            " WHERE cases.tenant_id = excluded.tenant_id",
             (case.id, case.tenant_id, case.title, case.author_id, case.clause_id,
              case.state.value, case.reviewer_id, self._risks_to_json(case.risks), _now()),
         )
-        self.conn.commit()
+        store_tx.commit_if_idle(self.conn)
 
     def get(self, tenant_id: str, case_id: str) -> Case:
         row = self.conn.execute(
