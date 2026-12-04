@@ -57,7 +57,7 @@ Tenant is taken from the `X-Tenant-Id` header (a stand-in for an authenticated s
 ## Run
 
 * `uv sync`
-* `uv run pytest --cov` (60 tests, 100% statement and branch coverage)
+* `uv run pytest --cov --cov-fail-under=100` (60 tests, 100% statement and branch coverage)
 * `uv run uvicorn aiact_clauseflow.api:create_app --factory --reload`
 
 ## Branch protection
