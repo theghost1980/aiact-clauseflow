@@ -1,0 +1,30 @@
+# PROJECT.md.example — template
+
+Copy this file to `PROJECT.md` and fill it in. The harness reads `PROJECT.md`
+before acting; keep the **Package Manager** line, hooks parse it.
+
+## Identity
+- **Project:** <name>
+- **Purpose:** <one line>
+- **Human Dev / Owner:** <name>
+- **License:** <MIT | Apache-2.0 | ...>
+
+## Stack
+- **Language:** <Python 3.12+ | TypeScript | ...>
+- **Web framework:** <FastAPI | Next.js | ...>
+- **Validation:** <Pydantic v2 | Zod | ...>
+- **Persistence:** <SQLite | Postgres | ...>
+- **Tests:** <pytest | vitest | ...>
+- **Package Manager:** `<uv | pnpm | npm | yarn | bun>`
+
+## Commands
+- Install: `<...>`
+- Test: `<...>`
+- Run: `<...>`
+
+## Architecture rules (domain)
+1. <rule>
+
+## Harness
+- **Harness Upstream Path:** <absolute path>
+- **Docs language:** <English | Spanish>
