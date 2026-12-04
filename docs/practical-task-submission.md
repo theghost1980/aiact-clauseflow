@@ -3,7 +3,7 @@
 **Slice chosen: Option A — "Clause to workflow", EU AI Act Article 9 (Risk
 Management System).** Repo: https://github.com/theghost1980/aiact-clauseflow
 (MIT). Stack: Python 3.13+, FastAPI, Pydantic v2, SQLite, pytest, managed with
-`uv`. 60 tests, 100% coverage.
+`uv`. 69 tests, 100% coverage.
 
 ---
 
@@ -58,7 +58,7 @@ pin would hide the real cause.
 
 ## 5) How I know it is correct, secure and maintainable
 
-- **Correct:** 60 tests, 100% statement/branch coverage. Every flaw of the first
+- **Correct:** 69 tests, 100% statement/branch coverage. Every flaw of the first
   draft has a dedicated test that locks the fix. A contract test asserts every
   registered clause satisfies `ClauseProtocol`, and an invariant test asserts
   **exactly one audit event per mutation** (and none on a failed mutation).
